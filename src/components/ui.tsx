@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { addMonthsToYearMonth, formatYearMonthLabel } from '../utils/format';
 
 export function Modal({
   open,
@@ -277,3 +278,68 @@ export function FormError({ message }: { message: string }) {
     </p>
   );
 }
+
+export function MonthStepper({
+  yearMonth,
+  onChange,
+}: {
+  yearMonth: string;
+  onChange: (next: string) => void;
+}) {
+  return (
+    <div className="inline-flex items-center border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-[#0F172A] shrink-0">
+      <button
+        type="button"
+        aria-label="Previous month"
+        onClick={() => onChange(addMonthsToYearMonth(yearMonth, -1))}
+        className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-l-lg transition-colors"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+      <span className="px-2.5 text-xs font-medium font-mono tabular-nums text-slate-800 dark:text-slate-200 whitespace-nowrap min-w-[76px] text-center">
+        {formatYearMonthLabel(yearMonth)}
+      </span>
+      <button
+        type="button"
+        aria-label="Next month"
+        onClick={() => onChange(addMonthsToYearMonth(yearMonth, 1))}
+        className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-r-lg transition-colors"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+export function YearStepper({
+  year,
+  onChange,
+}: {
+  year: number;
+  onChange: (nextYear: number) => void;
+}) {
+  return (
+    <div className="inline-flex items-center border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-[#0F172A] shrink-0">
+      <button
+        type="button"
+        aria-label="Previous year"
+        onClick={() => onChange(year - 1)}
+        className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-l-lg transition-colors"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+      <span className="px-3 text-xs font-medium font-mono tabular-nums text-slate-800 dark:text-slate-200 whitespace-nowrap min-w-[60px] text-center">
+        {year}
+      </span>
+      <button
+        type="button"
+        aria-label="Next year"
+        onClick={() => onChange(year + 1)}
+        className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-r-lg transition-colors"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+

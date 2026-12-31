@@ -32,10 +32,10 @@ import {
   formatPercent,
   formatYearMonthLabel,
 } from '../utils/format';
-import { ChartTooltip, KpiMetric, PrimaryButton, Surface } from './ui';
+import { ChartTooltip, KpiMetric, MonthStepper, PrimaryButton, Surface, YearStepper } from './ui';
 
 export function ReportsView() {
-  const { state, selectedYearMonth, captureCurrentSnapshot } = useFinance();
+  const { state, selectedYearMonth, setSelectedYearMonth, captureCurrentSnapshot } = useFinance();
   const [scope, setScope] = useState<'monthly' | 'yearly'>('monthly');
   const [capturing, setCapturing] = useState(false);
 
@@ -175,6 +175,16 @@ export function ReportsView() {
               </button>
             ))}
           </div>
+          {scope === 'monthly' ? (
+            <MonthStepper yearMonth={selectedYearMonth} onChange={setSelectedYearMonth} />
+          ) : (
+            <YearStepper
+              year={Number(selectedYear)}
+              onChange={(nextYear) =>
+                setSelectedYearMonth(`${nextYear}-${selectedYearMonth.slice(5, 7)}`)
+              }
+            />
+          )}
           <PrimaryButton onClick={handleSnapshot} disabled={capturing}>
             <Camera className="w-4 h-4" />
             Save monthly snapshot

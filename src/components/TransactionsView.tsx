@@ -38,6 +38,7 @@ import {
   FormError,
   FormField,
   Modal,
+  MonthStepper,
   PrimaryButton,
   SecondaryButton,
   Surface,
@@ -72,6 +73,7 @@ export function TransactionsView() {
   const {
     state,
     selectedYearMonth,
+    setSelectedYearMonth,
     setActiveSection,
     saveTransaction,
     deleteTransaction,
@@ -345,6 +347,13 @@ export function TransactionsView() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <MonthStepper
+            yearMonth={selectedYearMonth}
+            onChange={(next) => {
+              setSelectedYearMonth(next);
+              setYearFilter('month');
+            }}
+          />
           <SecondaryButton onClick={() => openAdd('income')}>
             <Plus className="w-4 h-4" />
             Add income

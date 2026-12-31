@@ -17,6 +17,7 @@ import {
   FormField,
   KpiMetric,
   Modal,
+  MonthStepper,
   PrimaryButton,
   SecondaryButton,
   Surface,
@@ -27,6 +28,7 @@ export function BudgetsView() {
   const {
     state,
     selectedYearMonth,
+    setSelectedYearMonth,
     saveBudget,
     deleteBudget,
     updateProfile,
@@ -156,6 +158,7 @@ export function BudgetsView() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <MonthStepper yearMonth={selectedYearMonth} onChange={setSelectedYearMonth} />
           <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
             <input
               type="checkbox"

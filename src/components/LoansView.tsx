@@ -44,7 +44,7 @@ import {
 } from './ui';
 
 export function LoansView() {
-  const { state, selectedYearMonth, saveLoan, deleteLoan, recordEmiPayment, deleteEmiPayment } =
+  const { state, saveLoan, deleteLoan, recordEmiPayment, deleteEmiPayment } =
     useFinance();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -274,7 +274,7 @@ export function LoansView() {
         <KpiMetric label="Total Outstanding Principal" value={formatINR(totals.totalOutstanding)} meta={`${totals.activeLoanCount} active loan${totals.activeLoanCount === 1 ? '' : 's'}`} />
         <KpiMetric label="Monthly EMI Commitments" value={formatINR(totals.totalMonthlyEmi)} meta="Combined monthly outflow" />
         <KpiMetric label="Repayment Progress" value={formatPercent(totals.repaymentProgress)} meta={`Original ${formatINR(totals.totalOriginal)}`} tone="positive" />
-        <KpiMetric label="Payments Logged" value={String(state.emiPayments.length)} meta={`Viewing ${formatYearMonthLabel(selectedYearMonth)}`} />
+        <KpiMetric label="Payments Logged" value={String(state.emiPayments.length)} meta="Across all loans" />
       </Surface>
 
       {/* Loan list */}
