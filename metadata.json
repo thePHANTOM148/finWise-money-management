@@ -1,0 +1,6 @@
+{
+  "name": "MoneyTrack",
+  "description": "Personal finance management web app for tracking income, expenses, budgets, existing investments, loans and EMIs, emergency funds, financial goals, and net worth.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

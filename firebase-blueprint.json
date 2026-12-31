@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private personal settings and preferences for a single MoneyTrack user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "emergencyMonthsTarget": { "type": "number", "enum": [3, 6, 12] },
+        "monthlyEssentialEstimate": { "type": "number" },
+        "customEmergencyTarget": { "type": "number" },
+        "budgetRolloverEnabled": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "email", "theme", "emergencyMonthsTarget", "monthlyEssentialEstimate", "customEmergencyTarget", "budgetRolloverEnabled", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Income or expense ledger entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["income", "expense", "investment"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "paymentMethod": { "type": "string", "enum": ["cash", "upi", "card", "bank_transfer"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "linkedAssetId": { "type": "string", "maxLength": 128 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "amount", "category", "date", "description", "paymentMethod", "notes", "isSample", "createdAt", "updatedAt"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "Monthly spending limit for an expense category.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "yearMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "amount": { "type": "number" },
+        "rolloverEnabled": { "type": "boolean" },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "yearMonth", "category", "amount", "rolloverEnabled", "isSample", "createdAt", "updatedAt"]
+    },
+    "Asset": {
+      "title": "Asset",
+      "description": "Existing investment, savings account, EPF, cash, gold, or insurance/savings policy.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["epf", "mutual_funds", "sip", "fixed_deposit", "recurring_deposit", "post_office", "lic_policy", "bank_savings", "cash", "gold", "other"] },
+        "initialAmount": { "type": "number" },
+        "totalInvested": { "type": "number" },
+        "currentValue": { "type": "number" },
+        "monthlyContribution": { "type": "number" },
+        "contributionFrequency": { "type": "string", "enum": ["none", "monthly", "quarterly", "half_yearly", "yearly"] },
+        "startDate": { "type": "string", "maxLength": 10 },
+        "maturityDate": { "type": "string", "maxLength": 10 },
+        "expectedMaturityValue": { "type": "number" },
+        "institution": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "employeeContribution": { "type": "number" },
+        "employerContribution": { "type": "number" },
+        "sipDate": { "type": "number" },
+        "folioRef": { "type": "string", "maxLength": 60 },
+        "policyDurationYears": { "type": "number" },
+        "premiumPaymentTermYears": { "type": "number" },
+        "premiumsPaid": { "type": "number" },
+        "totalPremiums": { "type": "number" },
+        "nextPremiumDueDate": { "type": "string", "maxLength": 10 },
+        "linkedAssetId": { "type": "string", "maxLength": 128 },
+        "isInvestmentComponentKnown": { "type": "boolean" },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "initialAmount", "totalInvested", "currentValue", "monthlyContribution", "contributionFrequency", "startDate", "maturityDate", "expectedMaturityValue", "institution", "notes", "employeeContribution", "employerContribution", "sipDate", "folioRef", "policyDurationYears", "premiumPaymentTermYears", "premiumsPaid", "totalPremiums", "nextPremiumDueDate", "linkedAssetId", "isInvestmentComponentKnown", "isSample", "createdAt", "updatedAt"]
+    },
+    "Loan": {
+      "title": "Loan",
+      "description": "Existing or new loan account with EMI tracking details.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "loanType": { "type": "string", "enum": ["two_wheeler", "personal", "home", "education", "other"] },
+        "originalAmount": { "type": "number" },
+        "outstandingPrincipal": { "type": "number" },
+        "interestRate": { "type": "number" },
+        "monthlyEmi": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 10 },
+        "totalTenureMonths": { "type": "number" },
+        "remainingTenureMonths": { "type": "number" },
+        "emiDueDay": { "type": "number" },
+        "lenderName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["active", "closed"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "loanType", "originalAmount", "outstandingPrincipal", "interestRate", "monthlyEmi", "startDate", "totalTenureMonths", "remainingTenureMonths", "emiDueDay", "lenderName", "status", "notes", "isSample", "createdAt", "updatedAt"]
+    },
+    "EmiPayment": {
+      "title": "EmiPayment",
+      "description": "Recorded EMI or prepayment linked to a loan.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "loanId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "number" },
+        "principalPortion": { "type": "number" },
+        "interestPortion": { "type": "number" },
+        "paidDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "yearMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "paymentType": { "type": "string", "enum": ["emi", "prepayment"] },
+        "notes": { "type": "string", "maxLength": 240 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "loanId", "amount", "principalPortion", "interestPortion", "paidDate", "yearMonth", "paymentType", "notes", "isSample", "createdAt", "updatedAt"]
+    },
+    "EmergencyEvent": {
+      "title": "EmergencyEvent",
+      "description": "Independent liquid emergency fund opening balance, deposit, or withdrawal.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "enum": ["opening", "deposit", "withdrawal"] },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "eventType", "amount", "date", "description", "isSample", "createdAt", "updatedAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Personal financial goal with target and current allocated progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "targetAmount": { "type": "number" },
+        "currentAmount": { "type": "number" },
+        "targetDate": { "type": "string", "maxLength": 10 },
+        "monthlyTarget": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "targetAmount", "currentAmount", "targetDate", "monthlyTarget", "notes", "isSample", "createdAt", "updatedAt"]
+    },
+    "MonthlySnapshot": {
+      "title": "MonthlySnapshot",
+      "description": "Monthly net worth and cash flow snapshot for historical progression.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "yearMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "totalAssets": { "type": "number" },
+        "totalLiabilities": { "type": "number" },
+        "netWorth": { "type": "number" },
+        "income": { "type": "number" },
+        "expenses": { "type": "number" },
+        "savings": { "type": "number" },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "yearMonth", "totalAssets", "totalLiabilities", "netWorth", "income", "expenses", "savings", "isSample", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user's private profile and app preferences."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Income and expense transactions owned by the user."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/Budget" },
+      "description": "Monthly category budgets owned by the user."
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/Asset" },
+      "description": "Investments, savings, cash, gold, EPF, and insurance policies owned by the user."
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/Loan" },
+      "description": "Loans and EMI details owned by the user."
+    },
+    "/users/{userId}/emiPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/EmiPayment" },
+      "description": "EMI and prepayment history linked to the user's loans."
+    },
+    "/users/{userId}/emergencyEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/EmergencyEvent" },
+      "description": "Emergency fund opening balance, deposits, and withdrawals."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Financial goals tracked by the user."
+    },
+    "/users/{userId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/MonthlySnapshot" },
+      "description": "Monthly net worth and cashflow snapshots for historical reports."
+    }
+  }
+}
