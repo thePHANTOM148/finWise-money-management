@@ -662,13 +662,13 @@ export function InvestmentsView() {
 
           <FormError message={error} />
 
-          <div className="flex justify-end gap-2 pt-2">
-            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>
-              Cancel
-            </SecondaryButton>
+          <div className="flex justify-start gap-2 pt-2">
             <PrimaryButton type="submit" disabled={saving}>
               {saving ? 'Saving…' : editing ? 'Update asset' : 'Save asset'}
             </PrimaryButton>
+            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>
+              Cancel
+            </SecondaryButton>
           </div>
         </form>
       </Modal>
@@ -689,11 +689,11 @@ export function InvestmentsView() {
             <input id="q-val" type="number" min="0" step="any" className={`${inputClass} font-mono tabular-nums`} value={quickValue} onChange={(e) => setQuickValue(e.target.value)} />
           </FormField>
           <FormError message={quickErr} />
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-start gap-2 pt-2">
+            <PrimaryButton type="submit">Update balance</PrimaryButton>
             <SecondaryButton type="button" onClick={() => setUpdatingBalance(null)}>
               Cancel
             </SecondaryButton>
-            <PrimaryButton type="submit">Update balance</PrimaryButton>
           </div>
         </form>
       </Modal>
@@ -732,13 +732,13 @@ export function InvestmentsView() {
             <span>Also record this transfer as an Invest entry in Cashflow.</span>
           </label>
           <FormError message={topUpErr} />
-          <div className="flex justify-end gap-2 pt-2">
-            <SecondaryButton type="button" onClick={() => setToppingUp(null)}>
-              Cancel
-            </SecondaryButton>
+          <div className="flex justify-start gap-2 pt-2">
             <PrimaryButton type="submit" disabled={topUpSaving}>
               {topUpSaving ? 'Adding…' : 'Add to asset'}
             </PrimaryButton>
+            <SecondaryButton type="button" onClick={() => setToppingUp(null)}>
+              Cancel
+            </SecondaryButton>
           </div>
         </form>
       </Modal>

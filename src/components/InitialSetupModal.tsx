@@ -160,13 +160,13 @@ export function InitialSetupModal({ open, onClose }: { open: boolean; onClose: (
           </FormField>
         </div>
         <FormError message={error} />
-        <div className="flex items-center justify-end gap-2 pt-2">
-          <SecondaryButton type="button" onClick={onClose}>
-            Skip for now
-          </SecondaryButton>
+        <div className="flex items-center justify-start gap-2 pt-2">
           <PrimaryButton type="submit" disabled={saving}>
             {saving ? 'Saving…' : 'Save starting balances'}
           </PrimaryButton>
+          <SecondaryButton type="button" onClick={onClose}>
+            Skip for now
+          </SecondaryButton>
         </div>
       </form>
     </Modal>

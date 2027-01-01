@@ -203,7 +203,7 @@ export function BackupModal({ open, onClose }: { open: boolean; onClose: () => v
           </p>
 
           {/* Secondary data controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-start gap-5 pt-3 border-t border-slate-200 dark:border-slate-800">
             {hasSampleData ? (
               <button
                 type="button"
@@ -225,9 +225,7 @@ export function BackupModal({ open, onClose }: { open: boolean; onClose: () => v
               >
                 Load sample data
               </button>
-            ) : (
-              <span />
-            )}
+            ) : null}
 
             <button
               type="button"

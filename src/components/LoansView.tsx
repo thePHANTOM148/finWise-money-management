@@ -593,13 +593,13 @@ export function LoansView() {
             <textarea id="l-notes" rows={2} className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </FormField>
           <FormError message={error} />
-          <div className="flex justify-end gap-2 pt-2">
-            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>
-              Cancel
-            </SecondaryButton>
+          <div className="flex justify-start gap-2 pt-2">
             <PrimaryButton type="submit" disabled={saving}>
               {saving ? 'Saving…' : editing ? 'Update loan' : 'Save loan'}
             </PrimaryButton>
+            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>
+              Cancel
+            </SecondaryButton>
           </div>
         </form>
       </Modal>
@@ -658,11 +658,11 @@ export function LoansView() {
             <input id="pay-notes" type="text" className={inputClass} value={payNotes} onChange={(e) => setPayNotes(e.target.value)} />
           </FormField>
           <FormError message={payErr} />
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-start gap-2 pt-2">
+            <PrimaryButton type="submit">Confirm payment</PrimaryButton>
             <SecondaryButton type="button" onClick={() => setPayingLoan(null)}>
               Cancel
             </SecondaryButton>
-            <PrimaryButton type="submit">Confirm payment</PrimaryButton>
           </div>
         </form>
       </Modal>

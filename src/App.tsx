@@ -95,7 +95,7 @@ function MoneyTrackShell() {
             role="status"
             aria-live="polite"
             onClick={dismissToast}
-            className="fixed bottom-6 right-4 z-50 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg cursor-pointer"
+            className="fixed bottom-4 left-4 z-50 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg cursor-pointer max-w-[calc(100vw-6rem)]"
           >
             {toast}
           </div>
@@ -330,7 +330,7 @@ function MoneyTrackShell() {
           </div>
         ) : null}
 
-        <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-6 pb-10">
+        <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-6 pb-24">
           {activeSection === 'dashboard' ? (
             <DashboardView onOpenSetup={() => setSetupOpen(true)} />
           ) : null}
@@ -351,7 +351,7 @@ function MoneyTrackShell() {
           role="status"
           aria-live="polite"
           onClick={dismissToast}
-          className="fixed bottom-6 right-4 z-50 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg cursor-pointer"
+          className="fixed bottom-4 left-4 z-50 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg cursor-pointer max-w-[calc(100vw-6rem)]"
         >
           {toast}
         </div>

@@ -352,13 +352,13 @@ export function EmergencyFundView() {
             <input id="ef-desc" type="text" required className={inputClass} value={description} onChange={(e) => setDescription(e.target.value)} />
           </FormField>
           <FormError message={error} />
-          <div className="flex justify-end gap-2 pt-2">
-            <SecondaryButton type="button" onClick={() => setModalType(null)}>
-              Cancel
-            </SecondaryButton>
+          <div className="flex justify-start gap-2 pt-2">
             <PrimaryButton type="submit" disabled={saving}>
               {saving ? 'Saving…' : 'Save entry'}
             </PrimaryButton>
+            <SecondaryButton type="button" onClick={() => setModalType(null)}>
+              Cancel
+            </SecondaryButton>
           </div>
         </form>
       </Modal>

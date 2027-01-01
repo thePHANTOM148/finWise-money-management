@@ -569,13 +569,13 @@ export function DashboardView({ onOpenSetup }: { onOpenSetup: () => void }) {
             />
           </FormField>
           <FormError message={goalError} />
-          <div className="flex justify-end gap-2 pt-2">
-            <SecondaryButton type="button" onClick={() => setGoalModalOpen(false)}>
-              Cancel
-            </SecondaryButton>
+          <div className="flex justify-start gap-2 pt-2">
             <PrimaryButton type="submit" disabled={goalSaving}>
               {goalSaving ? 'Saving…' : editingGoal ? 'Update goal' : 'Save goal'}
             </PrimaryButton>
+            <SecondaryButton type="button" onClick={() => setGoalModalOpen(false)}>
+              Cancel
+            </SecondaryButton>
           </div>
         </form>
       </Modal>

@@ -30,14 +30,14 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 pb-24 sm:p-4 sm:pb-16 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidth} max-h-[92vh] flex flex-col bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 sm:rounded-xl rounded-t-2xl shadow-xl overflow-hidden`}
+        className={`w-full ${maxWidth} max-h-[80vh] sm:max-h-[86vh] flex flex-col bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
@@ -82,14 +82,7 @@ export function ConfirmDialog({
   return (
     <Modal open={open} title={title} onClose={onCancel} maxWidth="max-w-sm">
       <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{message}</p>
-      <div className="mt-5 flex items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
-        >
-          Cancel
-        </button>
+      <div className="mt-5 flex items-center justify-start gap-2">
         <button
           type="button"
           disabled={busy}
@@ -97,6 +90,13 @@ export function ConfirmDialog({
           className="px-4 py-2 text-sm font-medium rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white transition-colors whitespace-nowrap shrink-0"
         >
           {busy ? 'Working…' : confirmLabel}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+        >
+          Cancel
         </button>
       </div>
     </Modal>

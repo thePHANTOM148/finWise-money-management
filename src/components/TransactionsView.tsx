@@ -791,10 +791,7 @@ export function TransactionsView() {
 
           <FormError message={error} />
 
-          <div className="flex justify-end gap-2 pt-2">
-            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>
-              Cancel
-            </SecondaryButton>
+          <div className="flex justify-start gap-2 pt-2">
             <PrimaryButton type="submit" disabled={saving}>
               {saving
                 ? 'Saving…'
@@ -804,6 +801,9 @@ export function TransactionsView() {
                 ? 'Save investment'
                 : 'Save transaction'}
             </PrimaryButton>
+            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>
+              Cancel
+            </SecondaryButton>
           </div>
         </form>
       </Modal>
@@ -832,8 +832,7 @@ export function TransactionsView() {
                 Invested &amp; Current Value.
               </span>
             </label>
-            <div className="flex justify-end gap-2 pt-1">
-              <SecondaryButton onClick={() => setDeleting(null)}>Cancel</SecondaryButton>
+            <div className="flex justify-start gap-2 pt-1">
               <button
                 type="button"
                 onClick={handleConfirmDelete}
@@ -841,6 +840,7 @@ export function TransactionsView() {
               >
                 Delete
               </button>
+              <SecondaryButton onClick={() => setDeleting(null)}>Cancel</SecondaryButton>
             </div>
           </div>
         </Modal>
