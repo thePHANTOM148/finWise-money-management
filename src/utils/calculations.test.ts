@@ -10,10 +10,12 @@ import {
   calculateLiabilityTotals,
   calculateMonthlyTotals,
   calculateNetWorth,
+  getLoanDueStatus,
   simulateAmortization,
   splitEmiPayment,
 } from './calculations';
-import type { AssetRecord, BudgetRecord, EmergencyEventRecord, LoanRecord, TransactionRecord } from '../types/finance';
+import { advanceDateByMonths, computeNextDueDate } from './format';
+import type { AssetRecord, BudgetRecord, EmiPaymentRecord, EmergencyEventRecord, LoanRecord, TransactionRecord } from '../types/finance';
 
 const baseAsset: AssetRecord = {
   id: 'a1',
@@ -50,25 +52,29 @@ test('monthly totals and savings rate calculate accurately', () => {
     { id: '2', ownerId: 'u1', type: 'expense', amount: 30000, category: 'Rent', date: '2026-12-05', description: 'Rent', paymentMethod: 'upi', notes: '', isSample: false },
     { id: '3', ownerId: 'u1', type: 'expense', amount: 5000, category: 'Food', date: '2026-11-15', description: 'Old', paymentMethod: 'upi', notes: '', isSample: false },
     { id: '4', ownerId: 'u1', type: 'investment', amount: 15000, category: 'Mutual Funds / SIP', date: '2026-12-06', description: 'SIP top-up', paymentMethod: 'bank_transfer', notes: '', linkedAssetId: 'mf1', isSample: false },
+    { id: '5', ownerId: 'u1', type: 'loan_emi', amount: 8250, category: 'Loan EMI', date: '2026-12-10', description: 'Education Loan EMI', paymentMethod: 'bank_transfer', notes: '', linkedLoanId: 'l1', linkedBankId: 'bank1', isSample: false },
   ];
   const res = calculateMonthlyTotals(txs, '2026-12');
   assert.equal(res.income, 100000);
   assert.equal(res.expenses, 30000);
   assert.equal(res.invested, 15000);
+  assert.equal(res.loanEmi, 8250);
   assert.equal(res.savings, 70000);
   assert.equal(res.savingsRate, 70);
 });
 
-test('asset totals prevent double-counting linked SIPs and unknown LIC investment components', () => {
+test('asset totals prevent double-counting linked SIPs, unknown LIC, and separate bank balance', () => {
   const assets: AssetRecord[] = [
     { ...baseAsset, id: 'mf1', category: 'mutual_funds', totalInvested: 200000, currentValue: 250000, monthlyContribution: 0, contributionFrequency: 'none' },
     { ...baseAsset, id: 'sip1', category: 'sip', totalInvested: 50000, currentValue: 60000, linkedAssetId: 'mf1', monthlyContribution: 10000, contributionFrequency: 'monthly' },
     { ...baseAsset, id: 'lic1', category: 'lic_policy', totalInvested: 100000, currentValue: 100000, isInvestmentComponentKnown: false, monthlyContribution: 24000, contributionFrequency: 'yearly' },
     { ...baseAsset, id: 'epf1', category: 'epf', totalInvested: 300000, currentValue: 300000, monthlyContribution: 5000, contributionFrequency: 'monthly' },
+    { ...baseAsset, id: 'bank1', category: 'bank_savings', totalInvested: 68000, currentValue: 68000, monthlyContribution: 0, contributionFrequency: 'none' },
   ];
   const totals = calculateAssetTotals(assets, 150000);
-  assert.equal(totals.totalInvestmentsValue, 550000); // mf1 + epf1 only
-  assert.equal(totals.totalAssets, 700000); // + emergency fund
+  assert.equal(totals.totalInvestmentsValue, 550000); // mf1 + epf1 only (excl. bank_savings)
+  assert.equal(totals.totalBankBalance, 68000);
+  assert.equal(totals.totalAssets, 768000); // investments + bank + emergency fund
   assert.equal(totals.monthlyInvestmentCommitments, 15000); // sip1 + epf1
   assert.equal(totals.monthlyInsuranceCommitments, 2000); // 24000 / 12
 });
@@ -149,3 +155,42 @@ test('loan EMI split, liability totals, and amortization simulator', () => {
   assert.ok(accelSim.months < baseSim.months);
   assert.ok(accelSim.totalInterest < baseSim.totalInterest);
 });
+
+test('loan due status uses nextPaymentDate and date helpers clamp month-end', () => {
+  const baseLoan: LoanRecord = {
+    id: 'l2', ownerId: 'u1', name: 'Edu Loan', loanType: 'education', originalAmount: 300000,
+    outstandingPrincipal: 200000, interestRate: 9.5, monthlyEmi: 8250, startDate: '2024-06-01',
+    totalTenureMonths: 60, remainingTenureMonths: 30, emiDueDay: 10, nextPaymentDate: '2027-01-10',
+    lenderName: 'SBI', status: 'active', notes: '', isSample: false,
+  };
+  const payments: EmiPaymentRecord[] = [
+    {
+      id: 'p1', ownerId: 'u1', loanId: 'l2', yearMonth: '2027-01', amount: 8250,
+      principalPortion: 6667, interestPortion: 1583, paidDate: '2027-01-01',
+      paymentType: 'emi', notes: '', isSample: false,
+    },
+  ];
+
+  // Next payment in future month after paying this month -> paid
+  assert.equal(
+    getLoanDueStatus({ ...baseLoan, nextPaymentDate: '2027-02-10' }, payments, '2027-01', 15, '2027-01-15'),
+    'paid'
+  );
+  // Next payment later this month with no payment -> upcoming
+  assert.equal(
+    getLoanDueStatus({ ...baseLoan, nextPaymentDate: '2027-01-20' }, [], '2027-01', 10, '2027-01-10'),
+    'upcoming'
+  );
+  // Next payment in the past -> overdue
+  assert.equal(
+    getLoanDueStatus({ ...baseLoan, nextPaymentDate: '2027-01-05' }, [], '2027-01', 10, '2027-01-10'),
+    'overdue'
+  );
+
+  // Month-end clamping: Jan 31 + 1 month -> Feb 28 (non-leap year 2027)
+  assert.equal(advanceDateByMonths('2027-01-31', 1, 31), '2027-02-28');
+  assert.equal(advanceDateByMonths('2027-02-28', 1, 31), '2027-03-31');
+  assert.equal(computeNextDueDate(5, new Date(2027, 0, 10)), '2027-02-05');
+  assert.equal(computeNextDueDate(15, new Date(2027, 0, 10)), '2027-01-15');
+});
+

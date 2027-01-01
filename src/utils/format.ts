@@ -76,6 +76,35 @@ export function addMonthsToYearMonth(yearMonth: string, offset: number): string 
   return getCurrentYearMonth(dt);
 }
 
+function clampDay(year: number, monthIndex0: number, day: number): number {
+  const lastDay = new Date(year, monthIndex0 + 1, 0).getDate();
+  return Math.max(1, Math.min(lastDay, day));
+}
+
+export function computeNextDueDate(dueDay: number, fromDate: Date = new Date()): string {
+  const safeDue = Math.max(1, Math.min(31, Math.round(dueDay || 1)));
+  const y = fromDate.getFullYear();
+  const m = fromDate.getMonth();
+  const thisMonthDay = clampDay(y, m, safeDue);
+  const candidate = new Date(y, m, thisMonthDay);
+  const todayMidnight = new Date(y, m, fromDate.getDate());
+  if (candidate >= todayMidnight) {
+    return getTodayISO(candidate);
+  }
+  const nextMonth = new Date(y, m + 1, 1);
+  return getTodayISO(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), clampDay(nextMonth.getFullYear(), nextMonth.getMonth(), safeDue)));
+}
+
+export function advanceDateByMonths(isoDate: string, months: number, preferredDay?: number): string {
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(isoDate) ? isoDate : getTodayISO();
+  const [y, m, d] = base.split('-').map(Number);
+  const target = new Date(y, m - 1 + months, 1);
+  const dayToUse = preferredDay && preferredDay >= 1 ? Math.min(31, Math.round(preferredDay)) : d;
+  return getTodayISO(
+    new Date(target.getFullYear(), target.getMonth(), clampDay(target.getFullYear(), target.getMonth(), dayToUse))
+  );
+}
+
 export function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 120);
   return cleaned || `id-${Date.now()}`;

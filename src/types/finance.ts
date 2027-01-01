@@ -1,4 +1,4 @@
-export type TransactionType = 'income' | 'expense' | 'investment';
+export type TransactionType = 'income' | 'expense' | 'investment' | 'loan_emi';
 
 export type PaymentMethod = 'cash' | 'upi' | 'card' | 'bank_transfer';
 
@@ -13,6 +13,7 @@ export const EXPENSE_CATEGORIES = [
   'Shopping',
   'Fuel',
   'Travel',
+  'Trips & Tours',
   'Rent',
   'Bills',
   'Groceries',
@@ -33,6 +34,11 @@ export const INVESTMENT_CATEGORIES = [
   'Gold',
   'Cash Reserve',
   'Other Investment',
+] as const;
+
+export const LOAN_EMI_CATEGORIES = [
+  'Loan EMI',
+  'Loan Prepayment',
 ] as const;
 
 export const ESSENTIAL_EXPENSE_CATEGORIES = new Set<string>([
@@ -143,6 +149,8 @@ export interface TransactionRecord {
   paymentMethod: PaymentMethod;
   notes: string;
   linkedAssetId?: string;
+  linkedBankId?: string;
+  linkedLoanId?: string;
   isSample: boolean;
 }
 
@@ -198,6 +206,7 @@ export interface LoanRecord {
   totalTenureMonths: number;
   remainingTenureMonths: number;
   emiDueDay: number;
+  nextPaymentDate?: string; // YYYY-MM-DD
   lenderName: string;
   status: 'active' | 'closed';
   notes: string;
@@ -215,6 +224,8 @@ export interface EmiPaymentRecord {
   yearMonth: string;
   paymentType: 'emi' | 'prepayment';
   notes: string;
+  linkedBankId?: string;
+  linkedTransactionId?: string;
   isSample: boolean;
 }
 

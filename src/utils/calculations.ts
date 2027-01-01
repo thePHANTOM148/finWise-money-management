@@ -31,19 +31,28 @@ export function frequencyToMonthlyFactor(freq: ContributionFrequency): number {
 export function calculateMonthlyTotals(
   transactions: TransactionRecord[],
   yearMonth: string
-): { income: number; expenses: number; invested: number; savings: number; savingsRate: number } {
+): {
+  income: number;
+  expenses: number;
+  invested: number;
+  loanEmi: number;
+  savings: number;
+  savingsRate: number;
+} {
   let income = 0;
   let expenses = 0;
   let invested = 0;
+  let loanEmi = 0;
   for (const tx of transactions) {
     if (!tx.date.startsWith(yearMonth)) continue;
     if (tx.type === 'income') income += tx.amount;
     else if (tx.type === 'expense') expenses += tx.amount;
     else if (tx.type === 'investment') invested += tx.amount;
+    else if (tx.type === 'loan_emi') loanEmi += tx.amount;
   }
   const savings = income - expenses;
   const savingsRate = income > 0 ? (savings / income) * 100 : 0;
-  return { income, expenses, invested, savings, savingsRate };
+  return { income, expenses, invested, loanEmi, savings, savingsRate };
 }
 
 export function calculateEmergencyBalance(events: EmergencyEventRecord[]): number {
@@ -71,6 +80,7 @@ export function calculateAssetTotals(
   emergencyBalance: number
 ): {
   totalAssets: number;
+  totalBankBalance: number;
   totalInvestmentsValue: number;
   totalInvestedPrincipal: number;
   totalGain: number;
@@ -80,10 +90,16 @@ export function calculateAssetTotals(
 } {
   let totalInvestmentsValue = 0;
   let totalInvestedPrincipal = 0;
+  let totalBankBalance = 0;
   let monthlyInvestmentCommitments = 0;
   let monthlyInsuranceCommitments = 0;
 
   for (const asset of assets) {
+    if (asset.category === 'bank_savings') {
+      totalBankBalance += asset.currentValue;
+      continue;
+    }
+
     const isLinkedSip = asset.category === 'sip' && asset.linkedAssetId.trim().length > 0;
     const isLicUnknown = asset.category === 'lic_policy' && !asset.isInvestmentComponentKnown;
 
@@ -100,10 +116,11 @@ export function calculateAssetTotals(
     }
   }
 
-  const totalAssets = totalInvestmentsValue + emergencyBalance;
+  const totalAssets = totalInvestmentsValue + totalBankBalance + emergencyBalance;
   const totalGain = totalInvestmentsValue - totalInvestedPrincipal;
   return {
     totalAssets,
+    totalBankBalance,
     totalInvestmentsValue,
     totalInvestedPrincipal,
     totalGain,
@@ -385,9 +402,22 @@ export function getLoanDueStatus(
   loan: LoanRecord,
   emiPayments: EmiPaymentRecord[],
   currentYearMonth: string,
-  todayDay: number
+  todayDay: number,
+  todayISO?: string
 ): 'paid' | 'upcoming' | 'overdue' | 'closed' {
   if (loan.status === 'closed' || loan.outstandingPrincipal <= 0) return 'closed';
+  if (loan.nextPaymentDate && /^\d{4}-\d{2}-\d{2}$/.test(loan.nextPaymentDate)) {
+    const refISO =
+      todayISO && /^\d{4}-\d{2}-\d{2}$/.test(todayISO)
+        ? todayISO
+        : `${currentYearMonth}-${String(Math.max(1, Math.min(31, todayDay))).padStart(2, '0')}`;
+    if (loan.nextPaymentDate < refISO) return 'overdue';
+    const paidThisMonth = emiPayments.some(
+      (p) => p.loanId === loan.id && p.yearMonth === currentYearMonth && p.paymentType === 'emi'
+    );
+    if (paidThisMonth && loan.nextPaymentDate.slice(0, 7) > currentYearMonth) return 'paid';
+    return 'upcoming';
+  }
   const paidThisMonth = emiPayments.some(
     (p) => p.loanId === loan.id && p.yearMonth === currentYearMonth && p.paymentType === 'emi'
   );

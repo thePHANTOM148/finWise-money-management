@@ -18,6 +18,8 @@ import {
   splitEmiPayment,
 } from '../utils/calculations';
 import {
+  advanceDateByMonths,
+  computeNextDueDate,
   formatDateDisplay,
   formatINR,
   formatINRCompact,
@@ -44,8 +46,16 @@ import {
 } from './ui';
 
 export function LoansView() {
-  const { state, saveLoan, deleteLoan, recordEmiPayment, deleteEmiPayment } =
-    useFinance();
+  const {
+    state,
+    saveLoan,
+    deleteLoan,
+    recordEmiPayment,
+    deleteEmiPayment,
+    saveAsset,
+    saveTransaction,
+    deleteTransaction,
+  } = useFinance();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<LoanRecord | null>(null);
@@ -56,6 +66,8 @@ export function LoansView() {
   const [payAmount, setPayAmount] = useState('');
   const [payDate, setPayDate] = useState(getTodayISO());
   const [payNotes, setPayNotes] = useState('');
+  const [deductFromBank, setDeductFromBank] = useState(true);
+  const [selectedBankId, setSelectedBankId] = useState('');
   const [payErr, setPayErr] = useState('');
 
   // Simulator controls
@@ -74,10 +86,16 @@ export function LoansView() {
   const [totalTenure, setTotalTenure] = useState('36');
   const [remainingTenure, setRemainingTenure] = useState('36');
   const [emiDueDay, setEmiDueDay] = useState('5');
+  const [nextPaymentDate, setNextPaymentDate] = useState('');
   const [lenderName, setLenderName] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const bankAccounts = useMemo(
+    () => state.assets.filter((a) => a.category === 'bank_savings'),
+    [state]
+  );
 
   const activeLoans = useMemo(
     () => state?.loans.filter((l) => l.status === 'active' && l.outstandingPrincipal > 0) ?? [],
@@ -146,6 +164,7 @@ export function LoansView() {
     setTotalTenure('36');
     setRemainingTenure('36');
     setEmiDueDay('5');
+    setNextPaymentDate(computeNextDueDate(5));
     setLenderName('');
     setNotes('');
     setError('');
@@ -164,6 +183,7 @@ export function LoansView() {
     setTotalTenure(String(l.totalTenureMonths));
     setRemainingTenure(String(l.remainingTenureMonths));
     setEmiDueDay(String(l.emiDueDay));
+    setNextPaymentDate(l.nextPaymentDate || computeNextDueDate(l.emiDueDay));
     setLenderName(l.lenderName);
     setNotes(l.notes);
     setError('');
@@ -187,6 +207,13 @@ export function LoansView() {
     const rMonths = Math.max(0, Math.min(600, Math.round(Number(remainingTenure) || 0)));
     const due = Math.max(1, Math.min(31, Math.round(Number(emiDueDay) || 1)));
 
+    const resolvedNextDate =
+      out === 0
+        ? ''
+        : /^\d{4}-\d{2}-\d{2}$/.test(nextPaymentDate)
+        ? nextPaymentDate
+        : computeNextDueDate(due);
+
     setSaving(true);
     try {
       await saveLoan(
@@ -202,6 +229,7 @@ export function LoansView() {
           totalTenureMonths: tMonths,
           remainingTenureMonths: rMonths,
           emiDueDay: due,
+          nextPaymentDate: resolvedNextDate,
           lenderName: lenderName.trim().slice(0, 120),
           status: out === 0 ? 'closed' : 'active',
           notes: notes.trim().slice(0, 400),
@@ -224,15 +252,79 @@ export function LoansView() {
     const amt = validatePositiveAmount(payAmount, 'Payment amount');
     if (typeof amt === 'string') return setPayErr(amt);
     const split = splitEmiPayment(payingLoan.outstandingPrincipal, payingLoan.interestRate, amt, payType);
+    const isClosed = split.newOutstanding <= 0.5;
+
+    let nextRemaining = payingLoan.remainingTenureMonths;
+    if (isClosed) {
+      nextRemaining = 0;
+    } else if (payType === 'emi') {
+      nextRemaining = Math.max(0, payingLoan.remainingTenureMonths - 1);
+    } else {
+      const recalc = simulateAmortization(
+        split.newOutstanding,
+        payingLoan.interestRate,
+        payingLoan.monthlyEmi,
+        0,
+        0,
+        payDate.slice(0, 7)
+      );
+      if (!recalc.cannotAmortize && recalc.months > 0) {
+        nextRemaining = Math.min(payingLoan.remainingTenureMonths, recalc.months);
+      }
+    }
+
+    const baseDueDate =
+      payingLoan.nextPaymentDate && /^\d{4}-\d{2}-\d{2}$/.test(payingLoan.nextPaymentDate)
+        ? payingLoan.nextPaymentDate
+        : computeNextDueDate(payingLoan.emiDueDay);
+
+    const updatedNextPaymentDate = isClosed
+      ? ''
+      : payType === 'emi'
+      ? advanceDateByMonths(baseDueDate, 1, payingLoan.emiDueDay)
+      : baseDueDate;
+
     const updatedLoan: LoanRecord = {
       ...payingLoan,
-      outstandingPrincipal: split.newOutstanding,
-      remainingTenureMonths:
-        payType === 'emi'
-          ? Math.max(0, payingLoan.remainingTenureMonths - 1)
-          : payingLoan.remainingTenureMonths,
-      status: split.newOutstanding <= 0.5 ? 'closed' : 'active',
+      outstandingPrincipal: isClosed ? 0 : split.newOutstanding,
+      remainingTenureMonths: nextRemaining,
+      nextPaymentDate: updatedNextPaymentDate,
+      status: isClosed ? 'closed' : 'active',
     };
+
+    const chosenBank =
+      deductFromBank && bankAccounts.length > 0
+        ? bankAccounts.find((b) => b.id === selectedBankId) ?? bankAccounts[0]
+        : null;
+
+    let createdTxId = '';
+    if (chosenBank) {
+      createdTxId = generateId('tx');
+      await saveTransaction(
+        {
+          id: createdTxId,
+          type: 'loan_emi',
+          amount: amt,
+          category: payType === 'prepayment' ? 'Loan Prepayment' : 'Loan EMI',
+          date: payDate,
+          description: `${payingLoan.name} ${payType === 'prepayment' ? 'Prepayment' : 'EMI'}`.slice(0, 140),
+          paymentMethod: 'bank_transfer',
+          notes: payNotes.trim().slice(0, 400),
+          linkedBankId: chosenBank.id,
+          linkedLoanId: payingLoan.id,
+          isSample: payingLoan.isSample,
+        },
+        true
+      );
+      await saveAsset(
+        {
+          ...chosenBank,
+          currentValue: Math.max(0, Math.round((chosenBank.currentValue - amt) * 100) / 100),
+        },
+        false
+      );
+    }
+
     await recordEmiPayment(
       {
         id: generateId('emi'),
@@ -244,11 +336,64 @@ export function LoansView() {
         yearMonth: payDate.slice(0, 7),
         paymentType: payType,
         notes: payNotes.trim().slice(0, 240),
+        ...(chosenBank ? { linkedBankId: chosenBank.id } : {}),
+        ...(createdTxId ? { linkedTransactionId: createdTxId } : {}),
         isSample: payingLoan.isSample,
       },
       updatedLoan
     );
     setPayingLoan(null);
+  };
+
+  const handleDeletePayment = async (p: typeof state.emiPayments[number]) => {
+    const loan = state.loans.find((l) => l.id === p.loanId);
+    if (loan) {
+      const restoredPrincipal = Math.min(
+        loan.originalAmount || loan.outstandingPrincipal + p.principalPortion,
+        Math.round((loan.outstandingPrincipal + p.principalPortion) * 100) / 100
+      );
+      const restoredRemaining =
+        p.paymentType === 'emi'
+          ? Math.min(loan.totalTenureMonths || 600, loan.remainingTenureMonths + 1)
+          : loan.remainingTenureMonths;
+      const restoredNextDate =
+        p.paymentType === 'emi' && loan.nextPaymentDate
+          ? advanceDateByMonths(loan.nextPaymentDate, -1, loan.emiDueDay)
+          : loan.nextPaymentDate || computeNextDueDate(loan.emiDueDay);
+
+      await saveLoan(
+        {
+          ...loan,
+          outstandingPrincipal: restoredPrincipal,
+          remainingTenureMonths: restoredRemaining,
+          nextPaymentDate: restoredNextDate,
+          status: restoredPrincipal > 0 ? 'active' : 'closed',
+        },
+        false
+      );
+    }
+
+    if (p.linkedBankId) {
+      const bank = state.assets.find((a) => a.id === p.linkedBankId);
+      if (bank) {
+        await saveAsset(
+          {
+            ...bank,
+            currentValue: Math.round((bank.currentValue + p.amount) * 100) / 100,
+          },
+          false
+        );
+      }
+    }
+
+    if (p.linkedTransactionId) {
+      const txExists = state.transactions.some((t) => t.id === p.linkedTransactionId);
+      if (txExists) {
+        await deleteTransaction(p.linkedTransactionId);
+      }
+    }
+
+    await deleteEmiPayment(p.id);
   };
 
   const sortedPayments = [...state.emiPayments].sort((a, b) => b.paidDate.localeCompare(a.paidDate));
@@ -289,7 +434,12 @@ export function LoansView() {
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {state.loans.map((loan) => {
-              const dueStatus = getLoanDueStatus(loan, state.emiPayments, currentYM, todayDay);
+              const todayISO = getTodayISO();
+              const dueStatus = getLoanDueStatus(loan, state.emiPayments, currentYM, todayDay, todayISO);
+              const nextDueDisplay =
+                loan.status === 'active' && loan.outstandingPrincipal > 0
+                  ? loan.nextPaymentDate || computeNextDueDate(loan.emiDueDay)
+                  : '';
               const repaidPct =
                 loan.originalAmount > 0
                   ? Math.min(100, ((loan.originalAmount - loan.outstandingPrincipal) / loan.originalAmount) * 100)
@@ -312,12 +462,12 @@ export function LoansView() {
 
               const statusLabel =
                 dueStatus === 'overdue'
-                  ? `Overdue (due ${loan.emiDueDay}th)`
+                  ? `Overdue (${formatDateDisplay(nextDueDisplay)})`
                   : dueStatus === 'paid'
-                  ? 'Paid this month'
+                  ? `Paid this month · Next ${formatDateDisplay(nextDueDisplay)}`
                   : dueStatus === 'closed'
                   ? 'Closed'
-                  : `Upcoming (due ${loan.emiDueDay}th)`;
+                  : `Next payment ${formatDateDisplay(nextDueDisplay)}`;
 
               return (
                 <div key={loan.id} className="py-5 first:pt-1 last:pb-1 space-y-3">
@@ -336,8 +486,11 @@ export function LoansView() {
                         {loan.lenderName ? ` · ${loan.lenderName}` : ''} · {loan.interestRate}% p.a. ·{' '}
                         <span className={`font-medium ${statusColor}`}>{statusLabel}</span>
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                        EMI {formatINR(loan.monthlyEmi)} · {loan.remainingTenureMonths} of {loan.totalTenureMonths} mo left
+                      <p className="text-xs text-slate-600 dark:text-slate-300 font-mono tabular-nums">
+                        EMI {formatINR(loan.monthlyEmi)} ·{' '}
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                          {loan.remainingTenureMonths} of {loan.totalTenureMonths} EMIs left
+                        </span>
                         {loan.status === 'active' && !est.cannotAmortize
                           ? ` · Est. closure ${formatYearMonthLabel(est.closureYearMonth)}`
                           : ''}
@@ -359,6 +512,8 @@ export function LoansView() {
                             setPayAmount(String(loan.monthlyEmi));
                             setPayDate(getTodayISO());
                             setPayNotes('');
+                            setDeductFromBank(bankAccounts.length > 0);
+                            setSelectedBankId(bankAccounts[0]?.id ?? '');
                             setPayErr('');
                           }}
                         >
@@ -523,7 +678,7 @@ export function LoansView() {
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"
-                          onClick={() => deleteEmiPayment(p.id)}
+                          onClick={() => handleDeletePayment(p)}
                           aria-label={`Delete payment ${p.id}`}
                           className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-950/40"
                         >
@@ -580,7 +735,31 @@ export function LoansView() {
               <input id="l-rem" type="number" min="0" max="600" className={`${inputClass} font-mono tabular-nums`} value={remainingTenure} onChange={(e) => setRemainingTenure(e.target.value)} />
             </FormField>
             <FormField label="EMI due day of month (1–31)" htmlFor="l-due">
-              <input id="l-due" type="number" min="1" max="31" className={`${inputClass} font-mono tabular-nums`} value={emiDueDay} onChange={(e) => setEmiDueDay(e.target.value)} />
+              <input
+                id="l-due"
+                type="number"
+                min="1"
+                max="31"
+                className={`${inputClass} font-mono tabular-nums`}
+                value={emiDueDay}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEmiDueDay(val);
+                  if (!editing && Number(val) >= 1 && Number(val) <= 31) {
+                    setNextPaymentDate(computeNextDueDate(Number(val)));
+                  }
+                }}
+              />
+            </FormField>
+            <FormField label="Next EMI payment date" htmlFor="l-next">
+              <input
+                id="l-next"
+                type="date"
+                required
+                className={inputClass}
+                value={nextPaymentDate}
+                onChange={(e) => setNextPaymentDate(e.target.value)}
+              />
             </FormField>
             <FormField label="Lender name" htmlFor="l-lender">
               <input id="l-lender" type="text" className={inputClass} placeholder="e.g. HDFC Bank, SBI" value={lenderName} onChange={(e) => setLenderName(e.target.value)} />
@@ -637,6 +816,34 @@ export function LoansView() {
           </FormField>
           {payingLoan && Number(payAmount) > 0 ? (() => {
             const preview = splitEmiPayment(payingLoan.outstandingPrincipal, payingLoan.interestRate, Number(payAmount), payType);
+            const willClose = preview.newOutstanding <= 0.5;
+            let previewRemaining = payingLoan.remainingTenureMonths;
+            if (willClose) {
+              previewRemaining = 0;
+            } else if (payType === 'emi') {
+              previewRemaining = Math.max(0, payingLoan.remainingTenureMonths - 1);
+            } else {
+              const est = simulateAmortization(
+                preview.newOutstanding,
+                payingLoan.interestRate,
+                payingLoan.monthlyEmi,
+                0,
+                0,
+                payDate.slice(0, 7)
+              );
+              if (!est.cannotAmortize && est.months > 0) {
+                previewRemaining = Math.min(payingLoan.remainingTenureMonths, est.months);
+              }
+            }
+            const curNextDue =
+              payingLoan.nextPaymentDate && /^\d{4}-\d{2}-\d{2}$/.test(payingLoan.nextPaymentDate)
+                ? payingLoan.nextPaymentDate
+                : computeNextDueDate(payingLoan.emiDueDay);
+            const nextDueAfter = willClose
+              ? ''
+              : payType === 'emi'
+              ? advanceDateByMonths(curNextDue, 1, payingLoan.emiDueDay)
+              : curNextDue;
             return (
               <div className="text-xs rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-3 space-y-1 font-mono tabular-nums">
                 <div className="flex justify-between">
@@ -649,11 +856,58 @@ export function LoansView() {
                 </div>
                 <div className="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-700">
                   <span className="text-slate-500">New balance</span>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">{formatINR(preview.newOutstanding)}</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">{formatINR(willClose ? 0 : preview.newOutstanding)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">EMIs remaining</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                    {payingLoan.remainingTenureMonths} → {previewRemaining}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Next payment</span>
+                  <span className="text-slate-700 dark:text-slate-300">
+                    {willClose ? 'Loan closed' : formatDateDisplay(nextDueAfter)}
+                  </span>
                 </div>
               </div>
             );
           })() : null}
+
+          {bankAccounts.length > 0 ? (
+            <div className="space-y-2 rounded-lg border border-slate-200 dark:border-slate-700 p-3">
+              <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={deductFromBank}
+                  onChange={(e) => setDeductFromBank(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-teal-700"
+                />
+                <span>
+                  Deduct from Bank Balance &amp; record in Cashflow ({bankAccounts.find((b) => b.id === selectedBankId)?.name ?? bankAccounts[0].name})
+                </span>
+              </label>
+              {deductFromBank && bankAccounts.length > 1 ? (
+                <select
+                  aria-label="Bank account to deduct EMI from"
+                  className={inputClass}
+                  value={selectedBankId}
+                  onChange={(e) => setSelectedBankId(e.target.value)}
+                >
+                  {bankAccounts.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} ({formatINR(b.currentValue)})
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Add a Bank Account inside Transactions (Cashflow) to deduct EMI payments automatically.
+            </p>
+          )}
+
           <FormField label="Notes (optional)" htmlFor="pay-notes">
             <input id="pay-notes" type="text" className={inputClass} value={payNotes} onChange={(e) => setPayNotes(e.target.value)} />
           </FormField>

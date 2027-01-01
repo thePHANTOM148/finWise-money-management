@@ -168,7 +168,10 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
 
   for (const tx of data.transactions as Record<string, unknown>[]) {
     if (
-      (tx.type !== 'income' && tx.type !== 'expense' && tx.type !== 'investment') ||
+      (tx.type !== 'income' &&
+        tx.type !== 'expense' &&
+        tx.type !== 'investment' &&
+        tx.type !== 'loan_emi') ||
       typeof tx.amount !== 'number' ||
       !Number.isFinite(tx.amount) ||
       tx.amount < 0 ||

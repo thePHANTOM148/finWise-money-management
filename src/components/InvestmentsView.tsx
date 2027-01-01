@@ -91,11 +91,13 @@ export function InvestmentsView() {
 
   if (!state || !summary) return null;
 
-  const filteredAssets = state.assets
+  const investmentAssets = state.assets.filter((a) => a.category !== 'bank_savings');
+
+  const filteredAssets = investmentAssets
     .filter((a) => categoryFilter === 'all' || a.category === categoryFilter)
     .sort((a, b) => b.currentValue - a.currentValue);
 
-  const mutualFundsOptions = state.assets.filter(
+  const mutualFundsOptions = investmentAssets.filter(
     (a) => a.category === 'mutual_funds' && a.id !== editing?.id
   );
 
@@ -326,7 +328,7 @@ export function InvestmentsView() {
         <KpiMetric
           label="Portfolio Current Value"
           value={formatINR(summary.totalInvestmentsValue)}
-          meta="Excl. linked SIPs & unvalued LIC"
+          meta="Excl. bank, SIPs & unvalued LIC"
         />
         <KpiMetric
           label="Total Invested Principal"
@@ -358,22 +360,24 @@ export function InvestmentsView() {
             onChange={(e) => setCategoryFilter(e.target.value as 'all' | AssetCategory)}
             className="min-h-[36px] px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-slate-700 dark:text-slate-200"
           >
-            <option value="all">All asset types ({state.assets.length})</option>
-            {Object.entries(ASSET_CATEGORY_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
+            <option value="all">All asset types ({investmentAssets.length})</option>
+            {Object.entries(ASSET_CATEGORY_LABELS)
+              .filter(([k]) => k !== 'bank_savings')
+              .map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
           </select>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Emergency Fund cash is managed separately in its dedicated section to avoid double-counting.
+            Bank balance is tracked in Transactions (Cashflow) and Emergency Fund in its dedicated section.
           </p>
         </div>
 
         {filteredAssets.length === 0 ? (
           <EmptyState
             title="No investments or assets recorded"
-            description="Add your existing EPF, mutual funds, FDs, RDs, Post Office schemes, LIC policies, bank savings, cash, or gold."
+            description="Add your existing EPF, mutual funds, FDs, RDs, Post Office schemes, LIC policies, cash, or gold. Bank balance is managed in Transactions."
             actionLabel="Add first asset"
             onAction={openAdd}
           />
@@ -541,11 +545,13 @@ export function InvestmentsView() {
                 if (next === 'lic_policy' && !editing) setIsInvestmentComponentKnown(false);
                 else if (next !== 'lic_policy') setIsInvestmentComponentKnown(true);
               }}>
-                {Object.entries(ASSET_CATEGORY_LABELS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
+                {Object.entries(ASSET_CATEGORY_LABELS)
+                  .filter(([k]) => k !== 'bank_savings')
+                  .map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
               </select>
             </FormField>
             <FormField label="Initial investment amount (₹)" htmlFor="a-init">

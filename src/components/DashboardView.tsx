@@ -267,7 +267,7 @@ export function DashboardView({ onOpenSetup }: { onOpenSetup: () => void }) {
               {formatINR(computed.netWorth)}
             </p>
             <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-              {formatINR(computed.assets.totalAssets)} assets − {formatINR(computed.liabilities.totalOutstanding)} liabilities
+              {formatINR(computed.assets.totalInvestmentsValue)} inv + {formatINR(computed.assets.totalBankBalance)} bank + {formatINR(computed.emergencyBalance)} reserve − {formatINR(computed.liabilities.totalOutstanding)} loans
             </p>
           </div>
 
@@ -304,9 +304,9 @@ export function DashboardView({ onOpenSetup }: { onOpenSetup: () => void }) {
             }
           />
           <KpiMetric
-            label="Investments & Savings"
+            label="Investments"
             value={formatINR(computed.assets.totalInvestmentsValue)}
-            meta="Excl. emergency reserve"
+            meta={`Bank ${formatINRCompact(computed.assets.totalBankBalance)} · excl. reserve`}
           />
           <KpiMetric
             label="Outstanding Loans"
