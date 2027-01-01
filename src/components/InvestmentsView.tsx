@@ -53,6 +53,8 @@ export function InvestmentsView() {
   const [topUpMethod, setTopUpMethod] = useState<PaymentMethod>('bank_transfer');
   const [topUpNotes, setTopUpNotes] = useState('');
   const [logInCashflow, setLogInCashflow] = useState(true);
+  const [deductFromBank, setDeductFromBank] = useState(true);
+  const [selectedBankId, setSelectedBankId] = useState('');
   const [topUpErr, setTopUpErr] = useState('');
   const [topUpSaving, setTopUpSaving] = useState(false);
 
@@ -91,6 +93,11 @@ export function InvestmentsView() {
 
   if (!state || !summary) return null;
 
+  const bankAccounts = state.assets.filter((a) => a.category === 'bank_savings');
+  const activeBank =
+    bankAccounts.find((b) => b.id === selectedBankId) ?? bankAccounts[0] ?? null;
+  const parsedTopUpAmount = Number(topUpAmount);
+  const hasValidTopUpAmount = Number.isFinite(parsedTopUpAmount) && parsedTopUpAmount > 0;
   const investmentAssets = state.assets.filter((a) => a.category !== 'bank_savings');
 
   const filteredAssets = investmentAssets
@@ -261,6 +268,9 @@ export function InvestmentsView() {
     if (typeof amt === 'string') return setTopUpErr(amt);
     setTopUpSaving(true);
     try {
+      const bankToUse =
+        deductFromBank && topUpMethod !== 'cash' && activeBank ? activeBank : null;
+
       await saveAsset(
         {
           ...toppingUp,
@@ -269,6 +279,19 @@ export function InvestmentsView() {
         },
         false
       );
+
+      if (bankToUse) {
+        const nextBankBal = Math.max(0, Math.round((bankToUse.currentValue - amt) * 100) / 100);
+        await saveAsset(
+          {
+            ...bankToUse,
+            currentValue: nextBankBal,
+            totalInvested: nextBankBal,
+          },
+          false
+        );
+      }
+
       if (logInCashflow) {
         const catMap: Record<AssetCategory, string> = {
           mutual_funds: 'Mutual Funds / SIP',
@@ -294,6 +317,7 @@ export function InvestmentsView() {
             paymentMethod: topUpMethod,
             notes: topUpNotes.trim().slice(0, 400),
             linkedAssetId: toppingUp.id,
+            ...(bankToUse ? { linkedBankId: bankToUse.id } : {}),
             isSample: toppingUp.isSample,
           },
           true
@@ -475,6 +499,8 @@ export function InvestmentsView() {
                                 setTopUpMethod('bank_transfer');
                                 setTopUpNotes('');
                                 setLogInCashflow(true);
+                                setDeductFromBank(bankAccounts.length > 0);
+                                setSelectedBankId(bankAccounts[0]?.id ?? '');
                                 setTopUpErr('');
                               }}
                               aria-label={`Add money to ${a.name}`}
@@ -733,6 +759,58 @@ export function InvestmentsView() {
           <FormField label="Notes (optional)" htmlFor="tu-notes">
             <input id="tu-notes" type="text" className={inputClass} placeholder="e.g. Extra lump sum top-up" value={topUpNotes} onChange={(e) => setTopUpNotes(e.target.value)} />
           </FormField>
+
+          {topUpMethod !== 'cash' && activeBank ? (
+            <div className="space-y-2.5 p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/70">
+              <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={deductFromBank}
+                  onChange={(e) => setDeductFromBank(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                />
+                <span>
+                  Deduct from{' '}
+                  <strong className="font-medium text-slate-900 dark:text-slate-100">
+                    {activeBank.name}
+                  </strong>{' '}
+                  balance ({formatINR(activeBank.currentValue)})
+                </span>
+              </label>
+              {deductFromBank && bankAccounts.length > 1 ? (
+                <select
+                  aria-label="Bank account"
+                  className={inputClass}
+                  value={activeBank.id}
+                  onChange={(e) => setSelectedBankId(e.target.value)}
+                >
+                  {bankAccounts.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} ({formatINR(b.currentValue)})
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              {deductFromBank && hasValidTopUpAmount ? (
+                <p
+                  className={`text-xs font-mono tabular-nums ${
+                    parsedTopUpAmount > activeBank.currentValue
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Bank balance: {formatINR(activeBank.currentValue)} →{' '}
+                  {formatINR(Math.max(0, activeBank.currentValue - parsedTopUpAmount))}
+                  {parsedTopUpAmount > activeBank.currentValue ? ' (exceeds current balance)' : ''}
+                </p>
+              ) : null}
+            </div>
+          ) : topUpMethod !== 'cash' ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              No bank account added yet. Add one in Transactions (Cashflow) to deduct contributions from your bank balance.
+            </p>
+          ) : null}
+
           <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
             <input type="checkbox" checked={logInCashflow} onChange={(e) => setLogInCashflow(e.target.checked)} className="mt-0.5 rounded border-slate-300 text-teal-700" />
             <span>Also record this transfer as an Invest entry in Cashflow.</span>

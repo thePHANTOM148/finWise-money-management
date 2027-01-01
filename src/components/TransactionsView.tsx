@@ -23,7 +23,11 @@ import {
   type TransactionRecord,
   type TransactionType,
 } from '../types/finance';
-import { calculateMonthlyTotals, groupExpensesByCategory } from '../utils/calculations';
+import {
+  calculateEmergencyBalance,
+  calculateMonthlyTotals,
+  groupExpensesByCategory,
+} from '../utils/calculations';
 import {
   formatDateDisplay,
   formatINR,
@@ -47,6 +51,8 @@ import {
   Surface,
   inputClass,
 } from './ui';
+
+const EMERGENCY_FUND_TARGET = '__emergency_fund__';
 
 function mapAssetCategoryToInvestLabel(cat: AssetCategory): string {
   switch (cat) {
@@ -82,6 +88,8 @@ export function TransactionsView() {
     deleteTransaction,
     saveAsset,
     deleteAsset,
+    saveEmergencyEvent,
+    deleteEmergencyEvent,
   } = useFinance();
 
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
@@ -94,6 +102,7 @@ export function TransactionsView() {
   const [deleting, setDeleting] = useState<TransactionRecord | null>(null);
   const [revertAssetOnDelete, setRevertAssetOnDelete] = useState(true);
   const [revertBankOnDelete, setRevertBankOnDelete] = useState(true);
+  const [revertEmergencyOnDelete, setRevertEmergencyOnDelete] = useState(true);
 
   const [txType, setTxType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
@@ -138,6 +147,11 @@ export function TransactionsView() {
   const totalBankBalance = useMemo(
     () => bankAccounts.reduce((s, a) => s + a.currentValue, 0),
     [bankAccounts]
+  );
+
+  const emergencyBalance = useMemo(
+    () => calculateEmergencyBalance(state?.emergencyEvents ?? []),
+    [state]
   );
 
   const investableAssets = useMemo(
@@ -281,6 +295,13 @@ export function TransactionsView() {
 
   const handleSelectAsset = (assetId: string) => {
     setLinkedAssetId(assetId);
+    if (assetId === EMERGENCY_FUND_TARGET) {
+      setCategory('Emergency Fund');
+      if (!editing) {
+        setDescription('Transfer to Emergency Fund');
+      }
+      return;
+    }
     const chosen = investableAssets.find((a) => a.id === assetId);
     if (chosen) {
       setCategory(mapAssetCategoryToInvestLabel(chosen.category));
@@ -308,12 +329,31 @@ export function TransactionsView() {
     }
     setSaving(true);
     try {
-      const assetLink = txType === 'investment' ? linkedAssetId : '';
+      const isEmergencyTransfer =
+        !editing && txType === 'investment' && linkedAssetId === EMERGENCY_FUND_TARGET;
+      const assetLink =
+        txType === 'investment' && linkedAssetId !== EMERGENCY_FUND_TARGET ? linkedAssetId : '';
       const bankLink = editing
         ? editing.linkedBankId ?? ''
         : paymentMethod !== 'cash' && applyToBank && linkedBankId
         ? linkedBankId
         : '';
+
+      let emergencyEventId = editing?.linkedEmergencyEventId ?? '';
+      if (isEmergencyTransfer && applyToAsset) {
+        emergencyEventId = generateId('ef');
+        await saveEmergencyEvent(
+          {
+            id: emergencyEventId,
+            eventType: 'deposit',
+            amount: amt,
+            date,
+            description: description.trim().slice(0, 140),
+            isSample: false,
+          },
+          true
+        );
+      }
 
       await saveTransaction(
         {
@@ -327,6 +367,7 @@ export function TransactionsView() {
           notes: notes.trim().slice(0, 400),
           linkedAssetId: assetLink,
           linkedBankId: bankLink,
+          ...(emergencyEventId ? { linkedEmergencyEventId: emergencyEventId } : {}),
           ...(editing?.linkedLoanId ? { linkedLoanId: editing.linkedLoanId } : {}),
           isSample: editing?.isSample ?? false,
         },
@@ -405,6 +446,12 @@ export function TransactionsView() {
           },
           false
         );
+      }
+    }
+    if (deleting.linkedEmergencyEventId && revertEmergencyOnDelete) {
+      const exists = state.emergencyEvents.some((e) => e.id === deleting.linkedEmergencyEventId);
+      if (exists) {
+        await deleteEmergencyEvent(deleting.linkedEmergencyEventId);
       }
     }
     await deleteTransaction(deleting.id);
@@ -523,6 +570,10 @@ export function TransactionsView() {
     deleting?.linkedBankId
       ? state.assets.find((a) => a.id === deleting.linkedBankId)
       : null;
+  const deletingEmergencyEvent =
+    deleting?.linkedEmergencyEventId
+      ? state.emergencyEvents.find((e) => e.id === deleting.linkedEmergencyEventId)
+      : null;
   const selectedBankForForm =
     bankAccounts.find((b) => b.id === linkedBankId) ?? bankAccounts[0] ?? null;
 
@@ -543,26 +594,44 @@ export function TransactionsView() {
             · {filtered.length} entr{filtered.length === 1 ? 'y' : 'ies'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <MonthStepper
-            yearMonth={selectedYearMonth}
-            onChange={(next) => {
-              setSelectedYearMonth(next);
-              setYearFilter('month');
-            }}
-          />
-          <SecondaryButton onClick={() => openAdd('income')}>
-            <Plus className="w-4 h-4" />
-            Add income
-          </SecondaryButton>
-          <SecondaryButton onClick={() => openAdd('investment')}>
-            <Plus className="w-4 h-4" />
-            Invest in asset
-          </SecondaryButton>
-          <PrimaryButton onClick={() => openAdd('expense')}>
-            <Plus className="w-4 h-4" />
-            Add expense
-          </PrimaryButton>
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-2">
+          <div className="w-fit">
+            <MonthStepper
+              yearMonth={selectedYearMonth}
+              onChange={(next) => {
+                setSelectedYearMonth(next);
+                setYearFilter('month');
+              }}
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-2 w-full sm:w-auto sm:flex sm:items-center">
+            <button
+              type="button"
+              onClick={() => openAdd('income')}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white shadow-xs transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Income</span>
+              <span className="hidden sm:inline">Add income</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openAdd('investment')}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Invest</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openAdd('expense')}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 text-white shadow-xs transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Expense</span>
+              <span className="hidden sm:inline">Add expense</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -680,7 +749,7 @@ export function TransactionsView() {
               </span>
             </div>
             <div className="flex items-baseline justify-between gap-4 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-sm text-slate-600 dark:text-slate-400">Invested in assets</span>
+              <span className="text-sm text-slate-600 dark:text-slate-400">Invested / Reserve</span>
               <span className="text-xl font-mono tabular-nums font-semibold text-teal-700 dark:text-teal-400">
                 {formatINR(monthlySummary.invested)}
               </span>
@@ -852,6 +921,9 @@ export function TransactionsView() {
                     : null;
                   const subtitleParts: string[] = [];
                   if (linked) subtitleParts.push(`Asset: ${linked.name}`);
+                  if (tx.linkedEmergencyEventId || tx.category === 'Emergency Fund') {
+                    subtitleParts.push('Emergency Fund');
+                  }
                   if (linkedLoan) subtitleParts.push(`Loan: ${linkedLoan.name}`);
                   if (linkedBank) subtitleParts.push(`Bank: ${linkedBank.name}`);
                   return (
@@ -924,6 +996,7 @@ export function TransactionsView() {
                             onClick={() => {
                               setRevertAssetOnDelete(true);
                               setRevertBankOnDelete(true);
+                              setRevertEmergencyOnDelete(true);
                               setDeleting(tx);
                             }}
                             aria-label={`Delete ${tx.description}`}
@@ -948,14 +1021,18 @@ export function TransactionsView() {
           editing
             ? 'Edit Transaction'
             : txType === 'investment'
-            ? 'Invest in Asset'
+            ? linkedAssetId === EMERGENCY_FUND_TARGET
+              ? 'Move to Emergency Fund'
+              : 'Invest / Move Funds'
             : txType === 'income'
             ? 'Add Income'
             : 'Add Expense'
         }
         subtitle={
           txType === 'investment'
-            ? 'Records the contribution in Cashflow without counting it as an expense, and optionally updates your asset balance.'
+            ? linkedAssetId === EMERGENCY_FUND_TARGET
+              ? 'Transfers funds from your bank balance into your Emergency Fund without counting it as an expense.'
+              : 'Records the contribution in Cashflow without counting it as an expense, and updates your asset or Emergency Fund.'
             : txType === 'loan_emi'
             ? 'Loan EMI entry recorded from Loans & EMIs. To adjust principal or EMI count, manage it in Loans & EMIs.'
             : undefined
@@ -989,7 +1066,7 @@ export function TransactionsView() {
                   htmlFor="tx-asset"
                   className="text-xs font-medium text-slate-700 dark:text-slate-300"
                 >
-                  Target asset
+                  Destination (Asset or Emergency Fund)
                 </label>
                 <button
                   type="button"
@@ -1008,12 +1085,15 @@ export function TransactionsView() {
                 value={linkedAssetId}
                 onChange={(e) => handleSelectAsset(e.target.value)}
               >
-                <option value="">No specific asset (track in Cashflow only)</option>
+                <option value={EMERGENCY_FUND_TARGET}>
+                  Emergency Fund ({formatINR(emergencyBalance)})
+                </option>
                 {investableAssets.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name} · {ASSET_CATEGORY_LABELS[a.category]} ({formatINR(a.currentValue)})
                   </option>
                 ))}
+                <option value="">No specific target (track in Cashflow only)</option>
               </select>
               {!editing && linkedAssetId ? (
                 <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
@@ -1024,7 +1104,9 @@ export function TransactionsView() {
                     className="mt-0.5 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
                   />
                   <span>
-                    Also add this amount to the asset&apos;s Total Invested and Current Value (uncheck if your balance already includes it).
+                    {linkedAssetId === EMERGENCY_FUND_TARGET
+                      ? 'Also add this amount as a deposit inside Emergency Fund.'
+                      : "Also add this amount to the asset's Total Invested and Current Value (uncheck if your balance already includes it)."}
                   </span>
                 </label>
               ) : null}
@@ -1173,12 +1255,14 @@ export function TransactionsView() {
         </form>
       </Modal>
 
-      {deletingAsset || deletingBank ? (
+      {deletingAsset || deletingBank || deletingEmergencyEvent ? (
         <Modal
           open={Boolean(deleting)}
           title={
             deleting?.type === 'investment'
-              ? 'Delete investment entry?'
+              ? deletingEmergencyEvent
+                ? 'Delete emergency fund transfer?'
+                : 'Delete investment entry?'
               : deleting?.type === 'loan_emi'
               ? 'Delete loan EMI entry?'
               : 'Delete transaction?'
@@ -1202,6 +1286,19 @@ export function TransactionsView() {
                 <span>
                   Also subtract {formatINR(deleting?.amount ?? 0)} from {deletingAsset.name}&apos;s
                   Invested &amp; Current Value.
+                </span>
+              </label>
+            ) : null}
+            {deletingEmergencyEvent ? (
+              <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={revertEmergencyOnDelete}
+                  onChange={(e) => setRevertEmergencyOnDelete(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-teal-700"
+                />
+                <span>
+                  Also remove {formatINR(deleting?.amount ?? 0)} from Emergency Fund balance.
                 </span>
               </label>
             ) : null}

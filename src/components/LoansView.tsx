@@ -874,35 +874,58 @@ export function LoansView() {
             );
           })() : null}
 
-          {bankAccounts.length > 0 ? (
-            <div className="space-y-2 rounded-lg border border-slate-200 dark:border-slate-700 p-3">
-              <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={deductFromBank}
-                  onChange={(e) => setDeductFromBank(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-teal-700"
-                />
-                <span>
-                  Deduct from Bank Balance &amp; record in Cashflow ({bankAccounts.find((b) => b.id === selectedBankId)?.name ?? bankAccounts[0].name})
-                </span>
-              </label>
-              {deductFromBank && bankAccounts.length > 1 ? (
-                <select
-                  aria-label="Bank account to deduct EMI from"
-                  className={inputClass}
-                  value={selectedBankId}
-                  onChange={(e) => setSelectedBankId(e.target.value)}
-                >
-                  {bankAccounts.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} ({formatINR(b.currentValue)})
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-            </div>
-          ) : (
+          {bankAccounts.length > 0 ? (() => {
+            const activeBank =
+              bankAccounts.find((b) => b.id === selectedBankId) ?? bankAccounts[0];
+            const parsedPayAmt = Number(payAmount);
+            const hasValidPayAmt = Number.isFinite(parsedPayAmt) && parsedPayAmt > 0;
+            return (
+              <div className="space-y-2.5 p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/70">
+                <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={deductFromBank}
+                    onChange={(e) => setDeductFromBank(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                  />
+                  <span>
+                    Deduct from{' '}
+                    <strong className="font-medium text-slate-900 dark:text-slate-100">
+                      {activeBank.name}
+                    </strong>{' '}
+                    balance ({formatINR(activeBank.currentValue)}) &amp; record in Cashflow
+                  </span>
+                </label>
+                {deductFromBank && bankAccounts.length > 1 ? (
+                  <select
+                    aria-label="Bank account to deduct EMI from"
+                    className={inputClass}
+                    value={activeBank.id}
+                    onChange={(e) => setSelectedBankId(e.target.value)}
+                  >
+                    {bankAccounts.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({formatINR(b.currentValue)})
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                {deductFromBank && hasValidPayAmt ? (
+                  <p
+                    className={`text-xs font-mono tabular-nums ${
+                      parsedPayAmt > activeBank.currentValue
+                        ? 'text-amber-700 dark:text-amber-400'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    Bank balance: {formatINR(activeBank.currentValue)} →{' '}
+                    {formatINR(Math.max(0, activeBank.currentValue - parsedPayAmt))}
+                    {parsedPayAmt > activeBank.currentValue ? ' (exceeds current balance)' : ''}
+                  </p>
+                ) : null}
+              </div>
+            );
+          })() : (
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Add a Bank Account inside Transactions (Cashflow) to deduct EMI payments automatically.
             </p>

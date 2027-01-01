@@ -33,6 +33,7 @@ export const INVESTMENT_CATEGORIES = [
   'Bank Savings',
   'Gold',
   'Cash Reserve',
+  'Emergency Fund',
   'Other Investment',
 ] as const;
 
@@ -151,6 +152,7 @@ export interface TransactionRecord {
   linkedAssetId?: string;
   linkedBankId?: string;
   linkedLoanId?: string;
+  linkedEmergencyEventId?: string;
   isSample: boolean;
 }
 
