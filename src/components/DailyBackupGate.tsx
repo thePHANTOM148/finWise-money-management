@@ -70,7 +70,7 @@ export function DailyBackupGate() {
     >
       <div className="flex items-center justify-between px-6 py-4">
         <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
-          MoneyTrack
+          FinWise
         </span>
         <button
           type="button"
@@ -96,7 +96,7 @@ export function DailyBackupGate() {
           </h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             Your data stays only inside this browser. Download today&apos;s backup file to unlock
-            MoneyTrack and keep a safe copy before you continue.
+            FinWise and keep a safe copy before you continue.
           </p>
 
           <dl className="mt-6 grid grid-cols-2 gap-4 py-4 border-y border-slate-200 dark:border-slate-800">
@@ -140,7 +140,7 @@ export function DailyBackupGate() {
             type="file"
             accept=".json,application/json"
             onChange={handleFileChange}
-            aria-label="Restore MoneyTrack backup JSON file"
+            aria-label="Restore FinWise backup JSON file"
             className="hidden"
           />
 

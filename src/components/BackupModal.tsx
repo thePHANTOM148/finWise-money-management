@@ -152,7 +152,7 @@ export function BackupModal({ open, onClose }: { open: boolean; onClose: () => v
             type="file"
             accept=".json,application/json"
             onChange={handleFileChange}
-            aria-label="Import MoneyTrack backup JSON file"
+            aria-label="Import FinWise backup JSON file"
             className="hidden"
           />
 

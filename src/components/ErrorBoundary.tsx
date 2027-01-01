@@ -29,7 +29,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] dark:bg-[#0B1120] p-6">
           <div className="max-w-md w-full bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-              Unable to load MoneyTrack
+              Unable to load FinWise
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400">{this.state.message}</p>
             <button

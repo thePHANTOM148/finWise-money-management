@@ -1,7 +1,8 @@
 import type { FinanceState } from '../types/finance';
 import { getTodayISO } from './format';
 
-export const BACKUP_APP_ID = 'MoneyTrack';
+export const BACKUP_APP_ID = 'FinWise';
+const LEGACY_BACKUP_APP_ID = 'MoneyTrack';
 export const BACKUP_SCHEMA_VERSION = 1;
 
 export interface BackupCounts {
@@ -84,7 +85,7 @@ export function isDailyBackupRequired(
 }
 
 export function buildBackupFilename(dateISO: string = getTodayISO()): string {
-  return `moneytrack-backup-${dateISO}.json`;
+  return `finwise-backup-${dateISO}.json`;
 }
 
 export function buildBackupPayload(
@@ -131,10 +132,10 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     return { ok: false, error: 'Backup file format is invalid.' };
   }
 
-  if (parsed.app !== BACKUP_APP_ID) {
+  if (parsed.app !== BACKUP_APP_ID && parsed.app !== LEGACY_BACKUP_APP_ID) {
     return {
       ok: false,
-      error: 'This file does not appear to be a MoneyTrack backup.',
+      error: 'This file does not appear to be a FinWise backup.',
     };
   }
 

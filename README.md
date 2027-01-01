@@ -1,6 +1,6 @@
-# MoneyTrack
+# FinWise
 
-**MoneyTrack** is a modern, responsive personal finance tracker built for Indian Rupee (`₹`) accounting. It runs **100% locally in your browser**—no login, no account creation, and no cloud database required.
+**FinWise** is a modern, responsive personal finance tracker built for Indian Rupee (`₹`) accounting. It runs **100% locally in your browser**—no login, no account creation, and no cloud database required.
 
 ---
 
@@ -23,22 +23,22 @@
 
 ## Privacy, Local Storage & Mandatory Daily Backup
 
-All records are stored privately inside your browser's `localStorage` (`moneytrack_local_v1`). Nothing is uploaded to any server.
+All records are stored privately inside your browser's `localStorage` (`finwise_local_v1`, with automatic migration from earlier MoneyTrack local data). Nothing is uploaded to any server.
 
-Because browser storage is local to one browser and device, clearing site data, using Incognito/Private mode, or switching devices will not carry your records over automatically. To protect your history, MoneyTrack includes:
+Because browser storage is local to one browser and device, clearing site data, using Incognito/Private mode, or switching devices will not carry your records over automatically. To protect your history, FinWise includes:
 
-1. **JSON Backup Export** — Click **Backup → Download backup (JSON)** anytime to save a timestamped file (`moneytrack-backup-YYYY-MM-DD.json`) to Google Drive, iCloud, or your local device.
-2. **Validated Restore (Import)** — Click **Backup → Import backup (JSON)** to validate a previous backup file, preview record counts, and restore all data in one confirmation step.
-3. **Mandatory Daily Backup Gate** — Once your ledger contains records, MoneyTrack requires downloading today's JSON backup once per day before unlocking the workspace. After downloading today's backup, the app stays unlocked for the rest of the day (even across reloads).
+1. **JSON Backup Export** — Click **Backup → Download backup (JSON)** anytime to save a timestamped file (`finwise-backup-YYYY-MM-DD.json`) to Google Drive, iCloud, or your local device.
+2. **Validated Restore (Import)** — Click **Backup → Import backup (JSON)** to validate a previous backup file (including earlier MoneyTrack backups), preview record counts, and restore all data in one confirmation step.
+3. **Mandatory Daily Backup Gate** — Once your ledger contains records, FinWise requires downloading today's JSON backup once per day before unlocking the workspace. After downloading today's backup, the app stays unlocked for the rest of the day (even across reloads).
 4. **Clear Local Data** — Available inside the **Backup** modal with a confirmation dialog if you ever want to start fresh.
 
-> **Tip:** Before opening MoneyTrack on a new domain or device, download a backup JSON file from the current URL and import it on the new one.
+> **Tip:** Before opening FinWise on a new domain or device, download a backup JSON file from the current URL and import it on the new one.
 
 ---
 
 ## Getting Started
 
-1. **Open MoneyTrack** — It launches straight into your personal ledger (no sign-in screen).
+1. **Open FinWise** — It launches straight into your personal ledger (no sign-in screen).
 2. **Add starting balances** — Use **Enter existing balances** on the empty Dashboard to record existing savings, EPF, mutual funds, emergency cash, and monthly income, or click **Load sample data** to explore every screen with clearly marked sample records (removable anytime in one click).
 3. **Record daily activity** — Use **Transactions** to log Income, Expenses, and Investments.
 4. **Download your daily backup** — Store the downloaded `.json` file somewhere safe like Google Drive or a backup folder.
@@ -76,7 +76,7 @@ npx tsx --test src/utils/calculations.test.ts src/utils/backup.test.ts
 
 ## Deploying to Netlify (Free)
 
-MoneyTrack builds into a pure static site (`dist/`) and needs **no environment variables** or backend server.
+FinWise builds into a pure static site (`dist/`) and needs **no environment variables** or backend server.
 
 ### Option A: Connect via GitHub (Automatic Updates)
 1. Push this repository to GitHub.

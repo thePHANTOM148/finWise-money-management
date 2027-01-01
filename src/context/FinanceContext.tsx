@@ -100,7 +100,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
-      const saved = localStorage.getItem('moneytrack_theme');
+      const saved = localStorage.getItem('finwise_theme') ?? localStorage.getItem('moneytrack_theme');
       if (saved === 'dark' || saved === 'light') return saved;
     } catch {
       // ignore
@@ -127,7 +127,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     if (theme === 'dark') root.classList.add('dark');
     else root.classList.remove('dark');
     try {
-      localStorage.setItem('moneytrack_theme', theme);
+      localStorage.setItem('finwise_theme', theme);
     } catch {
       // ignore
     }

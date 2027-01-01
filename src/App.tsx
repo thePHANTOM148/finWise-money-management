@@ -47,7 +47,7 @@ const SECTION_TITLES: Record<NavSection, string> = {
   reports: 'Reports',
 };
 
-function MoneyTrackShell() {
+function FinWiseShell() {
   const {
     ready,
     state,
@@ -80,7 +80,7 @@ function MoneyTrackShell() {
   if (!ready) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] dark:bg-[#0B1120] text-slate-600 dark:text-slate-400 text-sm">
-        Loading MoneyTrack…
+        Loading FinWise…
       </div>
     );
   }
@@ -167,7 +167,7 @@ function MoneyTrackShell() {
       <aside className="hidden lg:flex flex-col w-60 shrink-0 bg-white dark:bg-[#111827] border-r border-slate-200 dark:border-slate-800 sticky top-0 h-screen">
         <div className="px-5 py-5 border-b border-slate-100 dark:border-slate-800">
           <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            MoneyTrack
+            FinWise
           </span>
         </div>
 
@@ -213,7 +213,7 @@ function MoneyTrackShell() {
           <aside className="relative z-10 flex flex-col w-72 max-w-[82vw] h-full bg-white dark:bg-[#111827] border-r border-slate-200 dark:border-slate-800 shadow-2xl">
             <div className="px-4 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                MoneyTrack
+                FinWise
               </span>
               <button
                 type="button"
@@ -267,7 +267,7 @@ function MoneyTrackShell() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="hidden lg:inline text-sm text-slate-400">MoneyTrack</span>
+            <span className="hidden lg:inline text-sm text-slate-400">FinWise</span>
             <span className="hidden lg:inline text-slate-300 dark:text-slate-700" aria-hidden="true">
               /
             </span>
@@ -364,7 +364,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <FinanceProvider>
-        <MoneyTrackShell />
+        <FinWiseShell />
       </FinanceProvider>
     </ErrorBoundary>
   );

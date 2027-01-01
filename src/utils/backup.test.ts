@@ -33,12 +33,12 @@ test('buildBackupPayload stamps export date and accurate counts', () => {
   const now = new Date('2026-12-31T08:30:00.000Z');
   const payload = buildBackupPayload(sample, now);
 
-  assert.equal(payload.app, 'MoneyTrack');
+  assert.equal(payload.app, 'FinWise');
   assert.equal(payload.schemaVersion, 1);
   assert.equal(payload.exportedDate, '2026-12-31');
   assert.equal(payload.data.profile.lastBackupDate, '2026-12-31');
   assert.equal(payload.counts.total, computeBackupCounts(sample).total);
-  assert.equal(buildBackupFilename('2026-12-31'), 'moneytrack-backup-2026-12-31.json');
+  assert.equal(buildBackupFilename('2026-12-31'), 'finwise-backup-2026-12-31.json');
 });
 
 test('parseAndValidateBackup round-trips valid backups and rejects invalid files', () => {
@@ -52,6 +52,10 @@ test('parseAndValidateBackup round-trips valid backups and rejects invalid files
     assert.equal(parsed.payload.data.profile.lastBackupDate, '2026-12-30');
     assert.equal(parsed.payload.data.assets.length, sample.assets.length);
   }
+
+  // Legacy MoneyTrack backups must continue restoring cleanly
+  const legacyParsed = parseAndValidateBackup(JSON.stringify({ ...payload, app: 'MoneyTrack' }));
+  assert.equal(legacyParsed.ok, true);
 
   assert.equal(parseAndValidateBackup('{not json').ok, false);
   assert.equal(parseAndValidateBackup(JSON.stringify({ app: 'OtherApp' })).ok, false);

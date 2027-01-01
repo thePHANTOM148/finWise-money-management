@@ -128,7 +128,7 @@ export function InitialSetupModal({ open, onClose }: { open: boolean; onClose: (
     <Modal
       open={open}
       title="Initial Financial Setup"
-      subtitle="Enter your existing balances so MoneyTrack starts from your real position. Leave any field blank to skip it."
+      subtitle="Enter your existing balances so FinWise starts from your real position. Leave any field blank to skip it."
       onClose={onClose}
       maxWidth="max-w-2xl"
     >

@@ -1,8 +1,8 @@
 import type { FinanceState } from '../types/finance';
 import { buildEmptyFinanceState } from '../utils/sampleData';
 
-const LOCAL_STORAGE_KEY = 'moneytrack_local_v1';
-const LEGACY_PREVIEW_KEY = 'moneytrack_preview_v1';
+const LOCAL_STORAGE_KEY = 'finwise_local_v1';
+const LEGACY_KEYS = ['moneytrack_local_v1', 'moneytrack_preview_v1'] as const;
 
 export const LOCAL_OWNER_ID = 'local-user';
 
@@ -16,14 +16,16 @@ export function loadLocalFinanceState(): FinanceState {
       }
     }
 
-    // One-time migration from earlier preview key so no local entries are lost
-    const legacyRaw = localStorage.getItem(LEGACY_PREVIEW_KEY);
-    if (legacyRaw) {
-      const parsed = JSON.parse(legacyRaw) as FinanceState;
-      if (parsed && typeof parsed === 'object' && parsed.profile && Array.isArray(parsed.transactions)) {
-        const migrated = normalizeLocalState(parsed);
-        saveLocalFinanceState(migrated);
-        return migrated;
+    // One-time migration from earlier keys so no local entries are lost
+    for (const legacyKey of LEGACY_KEYS) {
+      const legacyRaw = localStorage.getItem(legacyKey);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw) as FinanceState;
+        if (parsed && typeof parsed === 'object' && parsed.profile && Array.isArray(parsed.transactions)) {
+          const migrated = normalizeLocalState(parsed);
+          saveLocalFinanceState(migrated);
+          return migrated;
+        }
       }
     }
   } catch {
@@ -80,7 +82,9 @@ export function saveLocalFinanceState(state: FinanceState): boolean {
 export function clearLocalFinanceState(): void {
   try {
     localStorage.removeItem(LOCAL_STORAGE_KEY);
-    localStorage.removeItem(LEGACY_PREVIEW_KEY);
+    for (const legacyKey of LEGACY_KEYS) {
+      localStorage.removeItem(legacyKey);
+    }
   } catch {
     // ignore storage errors in restricted browsing modes
   }
